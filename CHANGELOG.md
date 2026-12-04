@@ -1,3 +1,10 @@
+## [1.1.50](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.1.49...v1.1.50) (2026-12-04)
+
+### :repeat: Chores
+
+* **deps:** update composer packages ([1e5b7f4](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/1e5b7f4b18d5413f81a0b91c5705d66c969122f4))
+* **deps:** allow PHPUnit 13 beside 11.5 ([5964eb6](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/5964eb6d83ff59b47104de596f01422f47650ab7))
+
 ## [1.1.49](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.1.48...v1.1.49) (2026-11-20)
 
 ### :repeat: Chores
