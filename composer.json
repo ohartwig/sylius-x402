@@ -37,7 +37,7 @@
     "require-dev": {
         "koh/dev-sylius": "^1.0",
         "phpstan/extension-installer": "^1.4.4",
-        "phpstan/phpstan": "^2.3.7",
+        "phpstan/phpstan": "^2.4.0",
         "phpstan/phpstan-doctrine": "^2.1.4",
         "phpunit/phpunit": "^11.5.58 || ^13.4.8"
     },
