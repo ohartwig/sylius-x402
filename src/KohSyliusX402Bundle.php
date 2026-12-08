@@ -7,10 +7,14 @@ declare(strict_types=1);
 
 namespace Koh\SyliusX402;
 
+use Koh\SyliusX402\Payment\FacilitatorPaymentVerifier;
+use Koh\SyliusX402\Payment\PaymentVerifierInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
 /**
  * x402 payment middleware for API routes.
@@ -59,6 +63,20 @@ final class KohSyliusX402Bundle extends AbstractBundle
                 ->scalarNode('pay_to')
                     ->defaultValue('')
                     ->info('Receiving address.')
+                ->end()
+                ->scalarNode('facilitator_url')
+                    ->defaultValue('')
+                    ->info('Base URL of an x402 facilitator (POST <url>/verify and <url>/settle, x402 v2 section 7), e.g. "https://x402.org/facilitator". https only (plain http only to localhost). Empty: no payment is ever accepted, every gated request answers 402.')
+                ->end()
+                ->scalarNode('facilitator_api_key')
+                    ->defaultValue('')
+                    ->info('Sent as "Authorization: Bearer <key>" to the facilitator when set. Use an env placeholder, never a literal.')
+                ->end()
+                ->floatNode('facilitator_timeout')
+                    ->defaultValue(10.0)
+                    ->min(1.0)
+                    ->max(60.0)
+                    ->info('Seconds a verify or settle call may take before the payment is refused.')
                 ->end()
                 ->arrayNode('resources')
                     ->info('Paths to gate. Never the storefront or the checkout.')
@@ -137,5 +155,21 @@ final class KohSyliusX402Bundle extends AbstractBundle
         $builder->setParameter('koh_x402.resources', $resources);
 
         $container->import('../config/services.php');
+
+        // Without a facilitator the NullPaymentVerifier from services.php stays:
+        // it refuses every payment, so an enabled gate fails closed.
+        $facilitatorUrl = (string) ($config['facilitator_url'] ?? '');
+        if ('' !== $facilitatorUrl) {
+            $services = $container->services();
+            $services->set(FacilitatorPaymentVerifier::class)
+                ->args([
+                    service('http_client'),
+                    $facilitatorUrl,
+                    (string) ($config['facilitator_api_key'] ?? ''),
+                    (float) ($config['facilitator_timeout'] ?? 10.0),
+                    service('logger')->nullOnInvalid(),
+                ]);
+            $services->alias(PaymentVerifierInterface::class, FacilitatorPaymentVerifier::class)->public();
+        }
     }
 }

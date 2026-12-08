@@ -8,6 +8,9 @@ declare(strict_types=1);
 namespace Koh\SyliusX402\Tests;
 
 use Koh\SyliusX402\KohSyliusX402Bundle;
+use Koh\SyliusX402\Payment\FacilitatorPaymentVerifier;
+use Koh\SyliusX402\Payment\NullPaymentVerifier;
+use Koh\SyliusX402\Payment\PaymentVerifierInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
@@ -257,6 +260,46 @@ final class BundleConfigurationTest extends TestCase
                 self::assertStringContainsString('digits', $exception->getMessage());
             }
         }
+    }
+
+    /** Without a facilitator nothing can settle, so every payment is refused. */
+    public function testWithoutAFacilitatorTheNullVerifierStays(): void
+    {
+        $builder = $this->containerBuilder();
+        $this->extension()->load([[]], $builder);
+
+        self::assertSame(NullPaymentVerifier::class, (string) $builder->getAlias(PaymentVerifierInterface::class));
+        self::assertFalse($builder->hasDefinition(FacilitatorPaymentVerifier::class));
+    }
+
+    public function testAFacilitatorUrlWiresTheFacilitatorVerifier(): void
+    {
+        $builder = $this->containerBuilder();
+        $this->extension()->load([[
+            'facilitator_url' => 'https://x402.org/facilitator',
+            'facilitator_api_key' => 'key',
+            'facilitator_timeout' => 5,
+        ]], $builder);
+
+        self::assertSame(FacilitatorPaymentVerifier::class, (string) $builder->getAlias(PaymentVerifierInterface::class));
+        $arguments = $builder->getDefinition(FacilitatorPaymentVerifier::class)->getArguments();
+        self::assertSame('http_client', (string) $arguments[0]);
+        self::assertSame('https://x402.org/facilitator', $arguments[1]);
+        self::assertSame('key', $arguments[2]);
+        self::assertSame(5.0, $arguments[3]);
+    }
+
+    /** Configuring a facilitator does not switch the gate on. */
+    public function testAFacilitatorAloneDoesNotEnableTheGate(): void
+    {
+        self::assertFalse($this->parameters(['facilitator_url' => 'https://x402.org/facilitator'])['koh_x402.enabled']);
+    }
+
+    public function testAnUnboundedFacilitatorTimeoutIsRejected(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+
+        $this->parameters(['facilitator_timeout' => 600]);
     }
 
     public function testTheExtensionAliasIsStable(): void

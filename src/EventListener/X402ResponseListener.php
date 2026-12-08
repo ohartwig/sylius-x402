@@ -7,7 +7,9 @@ declare(strict_types=1);
 
 namespace Koh\SyliusX402\EventListener;
 
+use Koh\SyliusX402\Http\PaymentRequiredResponseFactory;
 use Koh\SyliusX402\Payment\PaymentVerifierInterface;
+use Koh\SyliusX402\Payment\SettlementFailedException;
 use Koh\SyliusX402\Payment\VerifiedPayment;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
@@ -19,11 +21,18 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
  * Settlement belongs after the controller: a request that ends in a 500 has
  * delivered nothing, and charging for it would be theft. Only a successful
  * response settles.
+ *
+ * A successful response whose payment does not settle is replaced by a 402
+ * (specs/transports-v2/http.md, "Payment Failed": verification or settlement
+ * failed → 402, with the failed `SettlementResponse` in `PAYMENT-RESPONSE`).
+ * Handing out the content anyway would make every replayed or underfunded
+ * authorisation a free pass: it verifies, the controller runs, and only the
+ * settlement notices.
  */
 final class X402ResponseListener
 {
     /** Server to client: base64-encoded `SettlementResponse` (x402 v2 HTTP transport). */
-    public const PAYMENT_RESPONSE_HEADER = 'PAYMENT-RESPONSE';
+    public const PAYMENT_RESPONSE_HEADER = PaymentRequiredResponseFactory::PAYMENT_RESPONSE_HEADER;
 
     public function __construct(
         private readonly PaymentVerifierInterface $verifier,
@@ -58,17 +67,26 @@ final class X402ResponseListener
 
         try {
             $receipt = $this->verifier->settle($payment);
-            if (null !== $receipt) {
-                $response->headers->set(self::PAYMENT_RESPONSE_HEADER, $receipt);
-                $response->headers->set('Access-Control-Expose-Headers', self::PAYMENT_RESPONSE_HEADER);
-            }
         } catch (\Throwable $exception) {
-            // The caller already has their answer; failing the response now
-            // would deny them what they paid for. Settlement problems are an
-            // operational matter, so they go to the log.
-            $this->logger?->error('x402 settlement failed after the response was produced.', [
+            // Fail closed: content whose payment did not settle is not handed
+            // out. The 402 carries the requirement again so the caller can pay
+            // and retry.
+            $this->logger?->error('x402 settlement failed; answering 402 instead of the paid response.', [
                 'exception' => $exception,
             ]);
+            $event->setResponse(PaymentRequiredResponseFactory::create(
+                $payment->requirement,
+                $exception instanceof SettlementFailedException ? $exception->getMessage() : 'Payment settlement failed.',
+                $event->getRequest()->getUri(),
+                $exception instanceof SettlementFailedException ? $exception->paymentResponse : null,
+            ));
+
+            return;
+        }
+
+        if (null !== $receipt) {
+            $response->headers->set(self::PAYMENT_RESPONSE_HEADER, $receipt);
+            $response->headers->set('Access-Control-Expose-Headers', self::PAYMENT_RESPONSE_HEADER);
         }
     }
 }

@@ -28,8 +28,13 @@ interface PaymentVerifierInterface
     public function verify(Request $request, PaymentRequirement $requirement): VerifiedPayment;
 
     /**
+     * Runs after the controller produced a 2xx. Throwing replaces that response
+     * with a 402: content whose payment did not settle is not delivered.
+     *
      * @return string|null the `PAYMENT-RESPONSE` header value — a base64-encoded
      *                     x402 v2 `SettlementResponse` — if the scheme produces one
+     *
+     * @throws SettlementFailedException when the payment could not be settled
      */
     public function settle(VerifiedPayment $payment): ?string;
 }
