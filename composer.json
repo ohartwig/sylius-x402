@@ -30,6 +30,8 @@
         "symfony/config": "^7.4 || ^8.0",
         "symfony/dependency-injection": "^7.4 || ^8.0",
         "symfony/event-dispatcher": "^7.4 || ^8.0",
+        "symfony/http-client": "^7.4 || ^8.0",
+        "symfony/http-client-contracts": "^3.5",
         "symfony/http-foundation": "^7.4 || ^8.0",
         "symfony/http-kernel": "^7.4 || ^8.0",
         "symfony/routing": "^7.4 || ^8.0"
@@ -73,8 +75,5 @@
         }
     ],
     "minimum-stability": "stable",
-    "prefer-stable": true,
-    "suggest": {
-        "sandermuller/php-x402": "Real on-chain verification and settlement. Without it the bundle advertises payment requirements but settles nothing."
-    }
+    "prefer-stable": true
 }

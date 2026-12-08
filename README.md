@@ -10,10 +10,10 @@ answer `402 Payment Required` with a machine-readable price that an agent can
 pay and retry.
 
 It is **off by default**. Installing the bundle must not start charging for
-anything, and even when switched on it ships no settlement: the bundled
-verifier advertises prices and refuses every payment until you plug in a real
-one. That makes a shop protocol-correct and discoverable long before anyone
-decides to accept stablecoins.
+anything, and even when switched on it settles nothing until a facilitator is
+configured: without one, the bundled verifier advertises prices and refuses
+every payment. That makes a shop protocol-correct and discoverable long before
+anyone decides to accept stablecoins.
 
 ## Install
 
@@ -64,21 +64,44 @@ koh_x402:
 
 ### Settling payments
 
-Alias `PaymentVerifierInterface` to your own implementation:
+Point the bundle at an x402 facilitator
+([x402 v2, section 7](https://github.com/x402-foundation/x402/blob/main/specs/x402-specification-v2.md#7-facilitator-interface)):
 
 ```yaml
-services:
-    Koh\SyliusX402\Payment\PaymentVerifierInterface: '@App\Payment\X402Verifier'
+koh_x402:
+    facilitator_url: 'https://x402.org/facilitator'      # POST <url>/verify and <url>/settle
+    facilitator_api_key: '%env(X402_FACILITATOR_API_KEY)%' # optional, sent as Bearer
+    facilitator_timeout: 10                               # seconds, 1–60
 ```
 
-`verify()` checks the `PAYMENT-SIGNATURE` header (a base64-encoded x402 v2
-`PaymentPayload`) against the requirement and throws
-`PaymentRequiredException` when it is missing or invalid. `settle()` runs only
-after the controller produced a **2xx** response — a request that ends in an
-error has delivered nothing and is not charged. A settlement failure at that
-point is logged and does not change the response; the caller already has what
-they paid for. A string returned from `settle()` — the base64-encoded
-`SettlementResponse` — is sent as `PAYMENT-RESPONSE`.
+The flow is the default `authorization` flow of the spec: the
+`PAYMENT-SIGNATURE` header (a base64-encoded x402 v2 `PaymentPayload`) is
+decoded and checked against the offered requirement, `/verify` runs before the
+controller, `/settle` after the controller produced a **2xx**. The settlement
+result goes back as `PAYMENT-RESPONSE`. The facilitator always receives the
+shop's own requirement, never the one the client echoed.
+
+Everything fails closed — each of these answers 402, never the content:
+
+- a missing, undecodable, oversized or version-1 `PAYMENT-SIGNATURE`, or one
+  whose `accepted` requirement is not the one offered;
+- a facilitator that says `isValid: false`, answers with a 5xx or a redirect,
+  returns something that is not JSON, times out or cannot be reached;
+- a settlement that fails after the controller ran — the response is replaced
+  by a 402 carrying the failed `SettlementResponse` in `PAYMENT-RESPONSE`
+  ([HTTP transport, "Payment Failed"](https://github.com/x402-foundation/x402/blob/main/specs/transports-v2/http.md)).
+  A replayed authorisation verifies but cannot settle twice, so it gets no
+  content either. Gate only reads: a controller's own side effects happen
+  before settlement.
+
+A request that ends in an error is not settled and not charged. The facilitator
+URL must be `https` (plain `http` only to `localhost`), and redirects are not
+followed: they would resend a signed authorisation somewhere nobody configured.
+
+Without `facilitator_url` the `NullPaymentVerifier` stays and refuses every
+payment. To use a verifier of your own instead, alias
+`PaymentVerifierInterface` to it; `settle()` throwing
+`SettlementFailedException` (or anything else) turns the response into a 402.
 
 ### Letting authenticated agents through
 
@@ -136,8 +159,9 @@ all.
 
 ## Decommission
 
-Set `enabled: false` first if agents may be mid-payment, and settle anything
-outstanding in your verifier. Then remove the `composer require`, the
+Set `enabled: false` first if agents may be mid-payment; a settlement that was
+broadcast but not confirmed (`settlement_pending`) is logged with its
+transaction hash for reconciliation. Then remove the `composer require`, the
 `config/bundles.php` entry, `config/packages/koh_x402.yaml` and any verifier
 alias. The bundle owns no database table and no cache pool.
 

@@ -32,7 +32,8 @@ return static function (ContainerConfigurator $container): void {
         ])
         ->public();
 
-    // Alias this to a settling implementation once one is configured.
+    // Replaced by FacilitatorPaymentVerifier when koh_x402.facilitator_url is set
+    // (KohSyliusX402Bundle::loadExtension()). Until then every payment is refused.
     $services->set(NullPaymentVerifier::class);
     $services->alias(PaymentVerifierInterface::class, NullPaymentVerifier::class)->public();
 

@@ -17,6 +17,7 @@ use Koh\SyliusX402\Payment\NullPaymentVerifier;
 use Koh\SyliusX402\Payment\PaymentRequiredException;
 use Koh\SyliusX402\Payment\PaymentRequirement;
 use Koh\SyliusX402\Payment\PaymentVerifierInterface;
+use Koh\SyliusX402\Payment\SettlementFailedException;
 use Koh\SyliusX402\Payment\VerifiedPayment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -278,8 +279,42 @@ final class X402Test extends TestCase
         self::assertFalse($response->headers->has('X-PAYMENT-RESPONSE'), 'the v1 header name is gone');
     }
 
-    /** The caller already has their answer; a settlement failure must not take it away. */
-    public function testSettlementFailureDoesNotBreakTheResponse(): void
+    /**
+     * Fail closed: content whose payment did not settle is not handed out
+     * (specs/transports-v2/http.md, "Payment Failed" → 402). Otherwise a
+     * replayed or underfunded authorisation would verify, run the controller
+     * and walk away with the response.
+     */
+    public function testSettlementFailureAnswers402InsteadOfThePaidContent(): void
+    {
+        $verifier = new class implements PaymentVerifierInterface {
+            public function verify(Request $request, PaymentRequirement $requirement): VerifiedPayment
+            {
+                return new VerifiedPayment($requirement);
+            }
+
+            public function settle(VerifiedPayment $payment): ?string
+            {
+                throw new SettlementFailedException('Payment settlement failed: insufficient_funds.', 'failed-receipt');
+            }
+        };
+
+        $event = $this->settleEvent($verifier, new Response('{"ok":true}', 200));
+        $response = $event->getResponse();
+
+        self::assertSame(402, $response->getStatusCode());
+        self::assertStringNotContainsString('"ok"', (string) $response->getContent());
+        self::assertSame('failed-receipt', $response->headers->get('PAYMENT-RESPONSE'));
+        self::assertNotNull($response->headers->get('PAYMENT-REQUIRED'));
+        self::assertSame('PAYMENT-REQUIRED, PAYMENT-RESPONSE', $response->headers->get('Access-Control-Expose-Headers'));
+        self::assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        /** @var array<string, mixed> $body */
+        $body = json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame('Payment settlement failed: insufficient_funds.', $body['error']);
+    }
+
+    /** Any other error from a verifier's settle() fails closed the same way. */
+    public function testAnUnexpectedSettlementErrorAlsoAnswers402(): void
     {
         $verifier = new class implements PaymentVerifierInterface {
             public function verify(Request $request, PaymentRequirement $requirement): VerifiedPayment
@@ -293,11 +328,11 @@ final class X402Test extends TestCase
             }
         };
 
-        $response = new Response('{"ok":true}', 200);
-        $this->settle($verifier, $response);
+        $response = $this->settleEvent($verifier, new Response('{"ok":true}', 200))->getResponse();
 
-        self::assertSame(200, $response->getStatusCode());
-        self::assertSame('{"ok":true}', $response->getContent());
+        self::assertSame(402, $response->getStatusCode());
+        self::assertFalse($response->headers->has('PAYMENT-RESPONSE'));
+        self::assertSame('PAYMENT-REQUIRED', $response->headers->get('Access-Control-Expose-Headers'));
     }
 
     /**
@@ -365,18 +400,26 @@ final class X402Test extends TestCase
 
     private function settle(PaymentVerifierInterface $verifier, Response $response): void
     {
+        $this->settleEvent($verifier, $response);
+    }
+
+    private function settleEvent(PaymentVerifierInterface $verifier, Response $response): ResponseEvent
+    {
         $request = Request::create('/api/agent/feed');
         $request->attributes->set(
             X402RequestListener::PAYMENT_ATTRIBUTE,
             new VerifiedPayment($this->requirement()),
         );
 
-        (new X402ResponseListener($verifier))(new ResponseEvent(
+        $event = new ResponseEvent(
             $this->createMock(HttpKernelInterface::class),
             $request,
             HttpKernelInterface::MAIN_REQUEST,
             $response,
-        ));
+        );
+        (new X402ResponseListener($verifier))($event);
+
+        return $event;
     }
 
     private function countingVerifier(): PaymentVerifierInterface
