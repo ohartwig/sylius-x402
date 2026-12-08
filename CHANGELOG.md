@@ -1,3 +1,9 @@
+## [1.2.0](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.1.51...v1.2.0) (2026-12-08)
+
+### :sparkles: Features
+
+* verify and settle x402 payments through a facilitator ([c48f5c4](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/c48f5c432b816ca6d6a31f0c2443710fb402930b))
+
 ## [1.1.51](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.1.50...v1.1.51) (2026-12-05)
 
 ### :repeat: Chores
