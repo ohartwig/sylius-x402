@@ -1,3 +1,9 @@
+## [1.2.1](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.0...v1.2.1) (2026-12-09)
+
+### :bug: Fixes
+
+* **deps:** update dependency symfony/http-client-contracts to ^3.8.1 ([bac5b30](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/bac5b30bcf538fb027a020d52cb9888fe8ab4197))
+
 ## [1.2.0](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.1.51...v1.2.0) (2026-12-08)
 
 ### :sparkles: Features
