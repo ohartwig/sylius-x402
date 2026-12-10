@@ -1,3 +1,9 @@
+## [1.2.3](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.2...v1.2.3) (2026-12-10)
+
+### :repeat: Chores
+
+* **deps:** update dependency phpstan/phpstan-doctrine to ^2.1.8 ([e06f949](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/e06f94980e9b4ba2f6c9dbf3affb66ab4daba8eb))
+
 ## [1.2.2](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.1...v1.2.2) (2026-12-09)
 
 ### :repeat: Chores
