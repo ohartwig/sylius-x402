@@ -1,3 +1,14 @@
+## [1.2.5](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.4...v1.2.5) (2026-12-22)
+
+### :repeat: Continuous Integrations
+
+* make security scanning a gate on this Tier A repository (I-804) ([6057871](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/6057871de0684f04cd614414c09e7f3622d06db8))
+* GitHub token for the mirror from OpenBao ([4f18b15](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/4f18b1538cd541e7dbe56ff4b0308a6c1fbdad06))
+
+### :repeat: Chores
+
+* **deps:** update dependency phpstan/phpstan-doctrine to ^2.1.10 ([c1bc168](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/c1bc1688af33d5cd8ca2a687ce6861edc261343d))
+
 ## [1.2.4](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.3...v1.2.4) (2026-12-11)
 
 ### :repeat: Chores
