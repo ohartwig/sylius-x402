@@ -19,6 +19,8 @@ final class RequirementTableFactory
     {
         $requirements = [];
         foreach ($resources as $resource) {
+            RequirementTable::assertPattern($resource['pattern']);
+
             $methods = array_map(
                 static fn (string $m): string => strtoupper($m),
                 $resource['methods'] ?? [],
