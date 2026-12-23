@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Koh\SyliusX402;
 
+use Koh\SyliusX402\Config\RequirementTable;
 use Koh\SyliusX402\Payment\FacilitatorPaymentVerifier;
 use Koh\SyliusX402\Payment\PaymentVerifierInterface;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -82,7 +83,7 @@ final class KohSyliusX402Bundle extends AbstractBundle
                     ->info('Paths to gate. Never the storefront or the checkout.')
                     ->arrayPrototype()
                         ->children()
-                            ->scalarNode('pattern')->isRequired()->info('Regex against the path.')->end()
+                            ->scalarNode('pattern')->isRequired()->info('Regex against the decoded path, without delimiters. Unanchored unless it starts with ^ or ends with $.')->end()
                             ->scalarNode('amount')
                                 ->isRequired()
                                 ->info('Smallest unit, as digits.')
@@ -112,7 +113,20 @@ final class KohSyliusX402Bundle extends AbstractBundle
     {
         $resources = [];
         foreach ($config['resources'] ?? [] as $resource) {
-            if (\is_array($resource) && false !== ($resource['enabled'] ?? true)) {
+            if (!\is_array($resource)) {
+                continue;
+            }
+
+            // A switched-off rule is checked too: it is staged to be switched on.
+            // A value from the environment is only known to the table factory.
+            $pattern = (string) ($resource['pattern'] ?? '');
+            $usedEnvs = [];
+            $builder->resolveEnvPlaceholders($pattern, null, $usedEnvs);
+            if ([] === $usedEnvs) {
+                RequirementTable::assertPattern($pattern);
+            }
+
+            if (false !== ($resource['enabled'] ?? true)) {
                 $resources[] = $resource;
             }
         }

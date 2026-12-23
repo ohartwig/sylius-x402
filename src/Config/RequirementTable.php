@@ -31,12 +31,43 @@ final class RequirementTable
             if (!$requirement->coversMethod($method)) {
                 continue;
             }
-            if (1 === preg_match('{'.$requirement->pattern.'}', $path)) {
+            if (1 === preg_match(self::regex($requirement->pattern), $path)) {
                 return $requirement;
             }
         }
 
         return null;
+    }
+
+    /**
+     * A pattern PCRE rejects would raise a warning, and with Symfony's error
+     * handler an exception, on every request to the shop. It is refused where
+     * the table is configured instead.
+     *
+     * @throws \InvalidArgumentException naming the pattern and PCRE's complaint
+     */
+    public static function assertPattern(string $pattern): void
+    {
+        $error = null;
+        set_error_handler(static function (int $type, string $message) use (&$error): bool {
+            $error = $message;
+
+            return true;
+        });
+        try {
+            $result = preg_match(self::regex($pattern), '');
+        } finally {
+            restore_error_handler();
+        }
+
+        if (false === $result) {
+            throw new \InvalidArgumentException(\sprintf('The koh_x402 resource pattern "%s" is not a valid regular expression: %s', $pattern, $error ?? preg_last_error_msg()));
+        }
+    }
+
+    private static function regex(string $pattern): string
+    {
+        return '{'.$pattern.'}';
     }
 
     public function isEmpty(): bool

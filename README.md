@@ -57,6 +57,9 @@ koh_x402:
   `extra.version` asks for a payment no client can sign.
 - `network` must be a CAIP-2 chain id and every `amount` digits only; anything
   else fails the container build.
+- Every `pattern` must compile as a regular expression (written without
+  delimiters); one that does not fails the container build. Patterns are
+  unanchored: without `^` they match anywhere in the path.
 - `methods` is empty by default, which gates **every** method. Gating `GET`
   but leaving `HEAD` free would reveal that a resource exists, and its size,
   without payment.

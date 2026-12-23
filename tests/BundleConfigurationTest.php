@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Koh\SyliusX402\Tests;
 
+use Koh\SyliusX402\Config\RequirementTableFactory;
 use Koh\SyliusX402\KohSyliusX402Bundle;
 use Koh\SyliusX402\Payment\FacilitatorPaymentVerifier;
 use Koh\SyliusX402\Payment\NullPaymentVerifier;
@@ -143,6 +144,31 @@ final class BundleConfigurationTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         $this->parameters(['resources' => [['amount' => '10000']]]);
+    }
+
+    public function testAPatternThatDoesNotCompileFailsTheBuild(): void
+    {
+        // Compiled only at runtime it would fail every request to the shop,
+        // gated or not. A switched-off rule is caught as well.
+        foreach ([true, false] as $enabled) {
+            try {
+                $this->parameters(['resources' => [['pattern' => '^/api/agent/feed(', 'amount' => '10000', 'enabled' => $enabled]]]);
+                self::fail('Expected the container build to be refused.');
+            } catch (\InvalidArgumentException $exception) {
+                self::assertStringContainsString('^/api/agent/feed(', $exception->getMessage());
+                self::assertStringContainsString('missing closing parenthesis', $exception->getMessage());
+            }
+        }
+    }
+
+    public function testTheTableFactoryRefusesAPatternThatDoesNotCompile(): void
+    {
+        // The path of a pattern the build could not read, e.g. from an
+        // environment variable.
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('is not a valid regular expression');
+
+        RequirementTableFactory::create([['pattern' => '[', 'amount' => '1']], 'eip155:84532', '0xAsset', '0xPayee');
     }
 
     public function testAResourceWithoutAnAmountIsRejected(): void
