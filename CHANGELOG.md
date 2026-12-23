@@ -1,3 +1,9 @@
+## [1.2.6](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.5...v1.2.6) (2026-12-23)
+
+### :repeat: Chores
+
+* **deps:** update dependency phpstan/phpstan to ^2.4.1 ([2ddd3b0](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/2ddd3b0f487a2737d6ae5572786d4f7f5247bf67))
+
 ## [1.2.5](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.4...v1.2.5) (2026-12-22)
 
 ### :repeat: Continuous Integrations
