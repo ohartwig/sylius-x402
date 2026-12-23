@@ -1,3 +1,9 @@
+## [1.2.7](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.6...v1.2.7) (2026-12-23)
+
+### :bug: Fixes
+
+* refuse a price pattern that does not compile at build time ([be27d40](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/commit/be27d4080e2e738afd6d8bd1675d22466d5a3f27))
+
 ## [1.2.6](https://git.ole-hartwig.eu/ai-ready-platform/platform/sylius-x402/compare/v1.2.5...v1.2.6) (2026-12-23)
 
 ### :repeat: Chores
